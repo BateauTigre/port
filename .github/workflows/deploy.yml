@@ -1,10 +1,11 @@
-# Déploiement sur GitHub Pages.
-# Lancement MANUEL uniquement (onglet Actions > Deploy > Run workflow) :
-# à faire une fois les mentions légales / RGPD vérifiées.
+# Déploiement sur GitHub Pages à chaque push sur main
+# (ou à la main depuis l'onglet Actions > Deploy > Run workflow).
 # Pré-requis : Settings > Pages > Source = "GitHub Actions".
 name: Deploy
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
