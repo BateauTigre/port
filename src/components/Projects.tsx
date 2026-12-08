@@ -1,15 +1,14 @@
-"use client";
-
 /**
+ * Composant serveur : aucun JavaScript envoyé au navigateur pour cette section.
+ *
  * Projets, sur le « retour du soleil » : le fond repasse du noir au doré de la
  * photo du Hero, puis redescend vers le noir (dégradés en haut et en bas de section).
  * Sur téléphone et tablette, l'image du projet est affichée dans la ligne ;
- * sur ordinateur, la liste reste en texte (les images sont dans le Hero).
+ * sur ordinateur (souris), la liste reste en texte : media query CSS, pas de JS.
  */
 
 import { projects, statusLabel, type Project } from "@/data/projects";
 import { asset } from "@/lib/asset";
-import { useFinePointer } from "@/lib/motion";
 
 // Noir (abyss) → braise → or → doré clair, puis la même chose à l'envers en bas.
 const SUNSET = `linear-gradient(to bottom,
@@ -39,6 +38,7 @@ function ProjectImage({ project }: { project: Project }) {
       src={asset(project.image)}
       alt=""
       loading="lazy"
+      decoding="async"
       style={{ objectPosition: project.imagePosition ?? "center" }}
       className="aspect-[16/9] w-full object-cover"
     />
@@ -48,8 +48,6 @@ function ProjectImage({ project }: { project: Project }) {
 }
 
 export default function Projects() {
-  const fine = useFinePointer();
-
   return (
     <section id="projets" aria-labelledby="t-projets" style={{ background: SUNSET }}>
       <div className="mx-auto max-w-[1400px] px-6 py-[40vh] text-gold-ink [--roll-color:var(--color-ember)] sm:px-[6vw]">
@@ -72,11 +70,10 @@ export default function Projects() {
               id={`projet-${p.slug}`}
               className="group scroll-mt-28 border-b border-gold-ink/20 py-8 lg:py-10"
             >
-              {!fine && (
-                <div className="mb-6 overflow-hidden rounded-[4px]">
-                  <ProjectImage project={p} />
-                </div>
-              )}
+              {/* image visible sur téléphone / tablette seulement (pas de souris) */}
+              <div className="mb-6 overflow-hidden rounded-[8px] [@media(hover:hover)_and_(pointer:fine)]:hidden">
+                <ProjectImage project={p} />
+              </div>
 
               <div className="grid gap-5 transition-transform duration-500 ease-[var(--ease-out-soft)] motion-reduce:transition-none lg:grid-cols-12 lg:gap-8 lg:group-hover:translate-x-3">
                 <div className="lg:col-span-4">

@@ -16,9 +16,13 @@
  *
  * Calques (du fond vers l'avant) :
  *   0. fond quasi noir « abyss » (couleur de la section)
- *   2. photo de surf plein écran          ← public/hero/surf-bg.*
+ *   2. photo de surf plein écran          ← public/hero/portimao-bg.webp
  *   3. titre blanc "Arthur Goubill"
- *   4. calque détouré surfeur / vague     ← public/hero/surf-fg.png
+ *   4. calque détouré (ciel transparent)  ← public/hero/portimao-fg.webp
+ *
+ * Perf : le voile chaud est déjà intégré aux deux images (pas de calque ni de
+ * masque CSS à recalculer pendant le zoom), les cartes s'assombrissent avec un
+ * calque noir (opacité) plutôt qu'un filtre, et la photo est masquée une fois sortie.
  *   5. les 4 cartes projets
  */
 
@@ -40,8 +44,9 @@ import { asset } from "@/lib/asset";
 //                Mets `null` si tu n'as pas de calque.
 // Si tu changes de photo, mets à jour width/height et les repères ci-dessous.
 const HERO_IMAGES = {
-  background: "/hero/surf-bg-portimao.webp",
-  foreground: "/hero/surf-fg-portimao.webp" as string | null,
+  // Le voile chaud (rgb 48 24 6 à 28 %) est déjà appliqué dans les fichiers.
+  background: "/hero/portimao-bg.webp",
+  foreground: "/hero/portimao-fg.webp" as string | null,
   alt: "Vagues au coucher du soleil à Portimão",
   width: 1170, // taille réelle de la photo (px)
   height: 780,
@@ -57,7 +62,7 @@ const OBJECT_POSITION = `50% ${HERO_IMAGES.focusY * 100}%`;
 const T = {
   // La photo (et le titre posé dessus) monte d'un bloc, puis son bas se fond
   // vers le noir — comme sur la vidéo de référence.
-  photoRise: { at: [0, 0.5], y: ["0svh", "-190svh"] },
+  photoRise: { at: [0, 0.5], y: ["0svh", "-210svh"] }, // -210svh : photo + dégradé (zoomés) entièrement sortis
   photoZoom: [0, 0.5] as const, // léger zoom pendant la montée
   zoomTo: 1.1,
   cardsStart: 0.24, // les cartes montent du bas pendant que la photo s'en va
@@ -71,8 +76,6 @@ const featured = projects.filter((p) => p.featured).slice(0, 4);
 // Couleur d'arrivée du fondu (noir)
 const DARK = "#07090D"; // = token abyss
 // Voile posé sur la photo (lisibilité du titre) : même valeur partout
-const TINT = { rgb: [48, 24, 6], alpha: 0.28 };
-const TINT_CSS = `rgb(${TINT.rgb.join(" ")} / ${TINT.alpha})`;
 
 export default function SurfHero() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -91,6 +94,10 @@ export default function SurfHero() {
 
   // ── Photo (fond + calque) : monte et zoome ensemble
   const photoY = useTransform(scrollYProgress, T.photoRise.at, T.photoRise.y);
+  // une fois la photo sortie de l'écran, on la masque (plus rien à dessiner)
+  const photoVisibility = useTransform(scrollYProgress, (p) =>
+    p > T.photoRise.at[1] + 0.02 ? "hidden" : "visible",
+  );
   const photoScale = useTransform(
     scrollYProgress,
     [...T.photoZoom],
@@ -107,8 +114,8 @@ export default function SurfHero() {
       <div ref={frameRef} className="sticky top-0 h-svh w-full overflow-hidden">
         {/* 2. Photo de surf plein écran (monte + zoome) */}
         <motion.div
-          style={{ y: photoY, scale: photoScale }}
-          className="absolute inset-x-0 top-0 z-[2] h-svh origin-top"
+          style={{ y: photoY, scale: photoScale, visibility: photoVisibility }}
+          className="absolute inset-x-0 top-0 z-[2] h-svh origin-top will-change-transform"
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- export statique, images non optimisées */}
           <img
@@ -117,16 +124,15 @@ export default function SurfHero() {
             className="h-full w-full object-cover"
             style={{ objectPosition: OBJECT_POSITION }}
             fetchPriority="high"
+            decoding="async"
           />
-          {/* voile léger pour que le titre blanc reste lisible sur le ciel clair */}
-          <div className="absolute inset-0" style={{ background: TINT_CSS }} />
         </motion.div>
 
         {/* 3. Titre blanc, placé ENTRE la photo et le calque détouré.
                Il monte avec la photo (même mouvement) : il reste calé sur la côte. */}
         <motion.div
-          style={{ y: photoY, scale: photoScale }}
-          className="pointer-events-none absolute inset-x-0 top-0 z-[3] h-svh origin-top"
+          style={{ y: photoY, scale: photoScale, visibility: photoVisibility }}
+          className="pointer-events-none absolute inset-x-0 top-0 z-[3] h-svh origin-top will-change-transform"
         >
           <motion.h1
             ref={titleRef}
@@ -143,8 +149,8 @@ export default function SurfHero() {
                se prolonge par un dégradé (couleur du bas de la photo → noir). */}
         <motion.div
           aria-hidden
-          style={{ y: photoY, scale: photoScale }}
-          className="pointer-events-none absolute inset-x-0 top-0 z-[4] origin-top"
+          style={{ y: photoY, scale: photoScale, visibility: photoVisibility }}
+          className="pointer-events-none absolute inset-x-0 top-0 z-[4] origin-top will-change-transform"
         >
           <div className="relative h-svh">
             {HERO_IMAGES.foreground && (
@@ -155,17 +161,8 @@ export default function SurfHero() {
                   alt=""
                   className="h-full w-full object-cover"
                   style={{ objectPosition: OBJECT_POSITION }}
-                />
-                {/* même voile que le fond, limité aux zones opaques du calque */}
-                <div
-                  className="absolute inset-0"
-                  style={{
-                    background: TINT_CSS,
-                    maskImage: `url(${asset(HERO_IMAGES.foreground)})`,
-                    maskSize: "cover",
-                    maskPosition: OBJECT_POSITION,
-                    maskRepeat: "no-repeat",
-                  }}
+                  fetchPriority="high"
+                  decoding="async"
                 />
               </>
             )}
@@ -207,7 +204,9 @@ export default function SurfHero() {
 // ─── Couleur du bas de la photo visible à l'écran ──────────────
 // Lit les pixels de la dernière bande visible de la photo (selon le cadrage
 // object-cover de l'écran : sable sur téléphone, mer/rivage sur PC) et
-// renvoie leur moyenne, voile compris. Recalculé au redimensionnement.
+// renvoie leur moyenne (le voile est déjà dans l'image).
+// Recalculé seulement quand le cadrage change vraiment : la barre d'adresse
+// des téléphones qui apparaît / disparaît ne relance pas le calcul.
 function useBottomColor(frameRef: React.RefObject<HTMLDivElement | null>) {
   const [color, setColor] = useState(DARK);
   useLayoutEffect(() => {
@@ -215,9 +214,14 @@ function useBottomColor(frameRef: React.RefObject<HTMLDivElement | null>) {
     if (!frame) return;
     const img = new Image();
     let ctx: CanvasRenderingContext2D | null = null;
+    let lastW = 0;
+    let lastH = 0;
     const update = () => {
       if (!ctx || !img.naturalWidth) return;
       const { clientWidth: w, clientHeight: h } = frame;
+      if (w === lastW && Math.abs(h - lastH) < lastH * 0.12) return;
+      lastW = w;
+      lastH = h;
       const iw = img.naturalWidth;
       const ih = img.naturalHeight;
       const scale = Math.max(w / iw, h / ih);
@@ -244,11 +248,7 @@ function useBottomColor(frameRef: React.RefObject<HTMLDivElement | null>) {
         b += data[i + 2];
         n++;
       }
-      const mix = (c: number, t: number) =>
-        Math.round((c / n) * (1 - TINT.alpha) + t * TINT.alpha);
-      setColor(
-        `rgb(${mix(r, TINT.rgb[0])} ${mix(g, TINT.rgb[1])} ${mix(b, TINT.rgb[2])})`,
-      );
+      setColor(`rgb(${Math.round(r / n)} ${Math.round(g / n)} ${Math.round(b / n)})`);
     };
     img.onload = () => {
       const canvas = document.createElement("canvas");
@@ -258,6 +258,7 @@ function useBottomColor(frameRef: React.RefObject<HTMLDivElement | null>) {
       ctx?.drawImage(img, 0, 0);
       update();
     };
+    img.decoding = "async";
     img.src = asset(HERO_IMAGES.background);
     const ro = new ResizeObserver(update);
     ro.observe(frame);
@@ -316,11 +317,8 @@ function ProjectCard({ project, index, progress }: CardProps) {
     [0, 1],
   );
   const y = useTransform(progress, [start, end], ["45svh", "0svh"]);
-  const filter = useTransform(
-    progress,
-    [start, end],
-    ["brightness(0.35)", "brightness(1)"],
-  );
+  // s'éclaircit en arrivant : calque noir dont l'opacité baisse (moins coûteux qu'un filtre)
+  const shade = useTransform(progress, [start, end], [0.65, 0]);
 
   // Petit décalage alterné haut/bas, comme les cartes de la référence
   const offsetTop = index % 2 === 0 ? "0svh" : "5svh";
@@ -333,6 +331,7 @@ function ProjectCard({ project, index, progress }: CardProps) {
           src={asset(project.image)}
           alt=""
           loading="lazy"
+          decoding="async"
           style={{ objectPosition: project.imagePosition ?? "center" }}
           className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
@@ -360,18 +359,22 @@ function ProjectCard({ project, index, progress }: CardProps) {
       style={{
         opacity,
         y,
-        filter,
         marginTop: offsetTop,
       }}
-      className="mx-auto w-full max-w-[200px] sm:max-w-[320px]"
+      className="mx-auto w-full max-w-[200px] will-change-transform sm:max-w-[320px]"
     >
       {/* Renvoie vers la fiche du projet dans la section « Projets » */}
       <a
         href={`#projet-${project.slug}`}
         aria-label={`${project.title} : voir le projet`}
-        className="group relative block aspect-[3/4] overflow-hidden rounded-sm"
+        className="group relative block aspect-[3/4] overflow-hidden rounded-[8px]"
       >
         {content}
+        <motion.span
+          aria-hidden
+          style={{ opacity: shade }}
+          className="pointer-events-none absolute inset-0 bg-black"
+        />
       </a>
     </motion.li>
   );

@@ -72,7 +72,7 @@ Lignes de texte : 60 à 70 caractères max.
 
 ## 4. Formes et profondeur
 
-- Rayons : `4px` pour les images et cartes projets, `999px` pour la pilule de nav et les boutons.
+- Rayons : `8px` pour les photos et cartes projets, `4px` pour l'aperçu du CV et les champs, `999px` pour la pilule de nav et les boutons.
 - Pas d'ombres portées : la profondeur vient du noir et de la lumière (reflet sur la carte CV).
 
 ## 5. Composants
@@ -105,3 +105,11 @@ Lignes de texte : 60 à 70 caractères max.
 `prefers-reduced-motion` : plus d'aimant, d'inclinaison, de bandeau ni de mots qui s'allument ; le Hero garde seulement le défilement.
 
 Hero : 4 projets mis en avant seulement (`featured: true` dans `src/data/projects.ts`).
+
+## 8. Performance (pour rester fluide sur téléphone)
+
+- Aucun filtre, masque ou flou CSS animé : le voile du Hero est intégré aux images, les cartes s'assombrissent avec un calque noir (opacité).
+- Animations en `transform` / `opacity` uniquement, calques qui bougent en `will-change: transform`.
+- Rien ne lit la mise en page pendant le scroll : positions mesurées une fois puis au redimensionnement.
+- Boucles d'animation actives seulement quand l'élément est à l'écran (et le bouton aimanté seulement pendant son mouvement).
+- Sections sans interaction en composants serveur (pas de JavaScript envoyé).

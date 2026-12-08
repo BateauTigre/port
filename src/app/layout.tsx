@@ -16,6 +16,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="fr" className="antialiased">
+      <head>
+        {/* les photos Unsplash arrivent plus vite : connexion ouverte dès le début */}
+        <link rel="preconnect" href="https://images.unsplash.com" />
+      </head>
       <body className="min-h-full bg-abyss text-foam">{children}</body>
     </html>
   );

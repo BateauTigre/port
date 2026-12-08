@@ -21,30 +21,40 @@ export default function Nav() {
 
   // Section en cours : la dernière dont le haut a passé le tiers de l'écran
   // (et dont le bas n'est pas encore passé). Rien dans le Hero.
+  // Les positions des sections sont mesurées une fois (et quand la page change
+  // de taille), le scroll ne fait que comparer des nombres.
   useEffect(() => {
+    let spans: { id: string; top: number; bottom: number }[] = [];
     let raf = 0;
+    const measure = () => {
+      spans = nav.flatMap((n) => {
+        const el = document.getElementById(n.id);
+        if (!el) return [];
+        const r = el.getBoundingClientRect();
+        return [{ id: n.id, top: r.top + window.scrollY, bottom: r.bottom + window.scrollY }];
+      });
+    };
     const update = () => {
       raf = 0;
-      const line = window.innerHeight * 0.35;
-      let current: string | null = null;
-      for (const n of nav) {
-        const el = document.getElementById(n.id);
-        if (!el) continue;
-        const r = el.getBoundingClientRect();
-        if (r.top <= line && r.bottom > line) current = n.id;
-      }
-      setActive(current);
+      const line = window.scrollY + window.innerHeight * 0.35;
+      const current = spans.find((s) => s.top <= line && s.bottom > line);
+      setActive(current ? current.id : null);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
     };
+    const ro = new ResizeObserver(() => {
+      measure();
+      onScroll();
+    });
+    ro.observe(document.body);
+    measure();
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
     return () => {
       cancelAnimationFrame(raf);
+      ro.disconnect();
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
     };
   }, []);
 
@@ -80,7 +90,7 @@ export default function Nav() {
     <header className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-3 sm:top-5">
       <nav
         aria-label="Navigation principale"
-        className="pointer-events-auto flex items-center gap-1 rounded-full border border-line bg-deep/90 p-1.5 backdrop-blur-md"
+        className="pointer-events-auto flex items-center gap-1 rounded-full border border-line bg-deep/95 p-1.5 shadow-[0_8px_24px_rgb(0_0_0/0.35)]"
       >
         <a
           href="#top"

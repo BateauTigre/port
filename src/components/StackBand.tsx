@@ -34,6 +34,12 @@ export default function StackBand() {
     let lastT = performance.now();
     let raf = 0;
     let visible = false;
+    // largeur d'une copie du texte, mesurée hors de la boucle d'animation
+    let half = track.scrollWidth / 2;
+    const ro = new ResizeObserver(() => {
+      half = track.scrollWidth / 2;
+    });
+    ro.observe(track);
 
     const tick = (t: number) => {
       const dt = Math.min(0.05, (t - lastT) / 1000);
@@ -42,9 +48,8 @@ export default function StackBand() {
       v = lerp(v, y - lastY, 0.15);
       lastY = y;
       x -= (40 + Math.abs(v) * 30) * dt * 1.6;
-      const half = track.scrollWidth / 2;
       if (half > 0 && x < -half) x += half;
-      track.style.transform = `translateX(${x}px) skewX(${clamp(-v * 0.35, -12, 12)}deg)`;
+      track.style.transform = `translate3d(${x.toFixed(1)}px,0,0) skewX(${clamp(-v * 0.35, -12, 12).toFixed(2)}deg)`;
       raf = visible ? requestAnimationFrame(tick) : 0;
     };
 
@@ -59,6 +64,7 @@ export default function StackBand() {
     io.observe(wrap);
     return () => {
       io.disconnect();
+      ro.disconnect();
       cancelAnimationFrame(raf);
     };
   }, [reduced]);
