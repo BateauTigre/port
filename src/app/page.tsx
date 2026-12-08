@@ -1,16 +1,31 @@
-import Link from "next/link";
+import About from "@/components/About";
+import Contact from "@/components/Contact";
+import Footer from "@/components/Footer";
+import Journey from "@/components/Journey";
+import Nav from "@/components/Nav";
+import Projects from "@/components/Projects";
+import StackBand from "@/components/StackBand";
 import SurfHero from "@/components/SurfHero";
 
 export default function Home() {
   return (
-    <main>
-      <SurfHero />
-      {/* Les sections suivantes du portfolio viendront ici */}
-      <footer className="flex justify-center py-10 text-sm text-white/40">
-        <Link href="/mentions-legales/" className="hover:text-white">
-          Mentions légales
-        </Link>
-      </footer>
-    </main>
+    <>
+      <a
+        href="#profil"
+        className="sr-only z-[60] rounded-full bg-gold px-5 py-3 font-semibold text-gold-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Aller au contenu
+      </a>
+      <Nav />
+      <main>
+        <SurfHero />
+        <About />
+        <StackBand />
+        <Projects />
+        <Journey />
+        <Contact />
+      </main>
+      <Footer />
+    </>
   );
 }

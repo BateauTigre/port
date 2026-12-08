@@ -1,20 +1,73 @@
 @import "tailwindcss";
 
-@theme inline {
+/* Tokens du design system (voir DESIGN.md). Utiliser les noms, jamais les hex. */
+@theme {
   --font-display: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
 
-  /* Couleurs de la transition */
-  --color-ink: #23252d; /* fond anthracite */
-  --color-ink-deep: #181a20; /* texte ton sur ton */
+  --color-abyss: #07090d; /* fond de page */
+  --color-deep: #0f141b; /* surfaces */
+  --color-line: #1d2631; /* bordures */
+  --color-ghost: #11161e; /* texte ton sur ton (décor) */
+  --color-foam: #f3eee6; /* texte principal */
+  --color-sand: #a39e95; /* texte secondaire */
+  --color-gold: #f2b13a; /* action unique */
+  --color-gold-ink: #1a1205; /* texte sur l'or */
+  --color-error: #ff8a73;
+
+  --ease-out-soft: cubic-bezier(0.2, 0.75, 0.2, 1);
+  --ease-in-out-strong: cubic-bezier(0.7, 0, 0.3, 1);
 }
 
 html {
-  background: #23252d;
+  background: var(--color-abyss);
+  scroll-padding-top: 6rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
-  background: #23252d;
-  color: #ffffff;
+  background: var(--color-abyss);
+  color: var(--color-foam);
   font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+::selection {
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+}
+
+/* Focus clavier bien visible partout */
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Lien qui roule : le texte monte, sa copie dorée arrive (site de Gabriel) */
+.roll {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  line-height: 1.15;
+}
+.roll > span {
+  display: block;
+  transition: transform 0.45s var(--ease-in-out-strong);
+  text-shadow: 0 1.15em 0 var(--color-gold);
+}
+.roll:hover > span,
+.roll:focus-visible > span {
+  transform: translateY(-1.15em);
+}
+@media (prefers-reduced-motion: reduce) {
+  .roll > span {
+    transition: none;
+  }
 }

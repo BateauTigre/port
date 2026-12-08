@@ -20,4 +20,16 @@ export const photoCredits: PhotoCredit[] = [
     author: "Ramakant Sharda",
     url: "https://unsplash.com/photos/CQ3Erm7y7Ic",
   },
+  { usage: "Foulée", author: "Anthony Tuil", url: "https://unsplash.com/photos/znr3CRyIj94" },
+  {
+    usage: "Redesign Deezer",
+    author: "Bhautik Patel",
+    url: "https://unsplash.com/photos/4R8CLj_mf2A",
+  },
+  { usage: "Projet secret", author: "nemo", url: "https://unsplash.com/photos/x2oJpulkdHc" },
+  {
+    usage: "Profil (surfeur)",
+    author: "Andrew Stickelman",
+    url: "https://unsplash.com/photos/I0mffRPvZvs",
+  },
 ];

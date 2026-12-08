@@ -11,12 +11,12 @@
  *
  * Chorégraphie (d'après la vidéo de référence) : la photo monte d'un bloc avec
  * le nom posé derrière la ligne de côte, avec un léger zoom ; son bas se prolonge
- * par un dégradé (couleur du bas de la photo → anthracite) ; les cartes montent
+ * par un dégradé (couleur du bas de la photo → noir) ; les cartes montent
  * du bas en s'éclaircissant, puis le nom ton sur ton apparaît.
  *
  * Calques (du fond vers l'avant) :
- *   0. fond anthracite #23252D (couleur de la section)
- *   1. "ARTHUR GOUBILL" ton sur ton #181A20 (apparaît après le fondu)
+ *   0. fond quasi noir « abyss » (couleur de la section)
+ *   1. "ARTHUR GOUBILL" ton sur ton « ghost » (apparaît après le fondu)
  *   2. photo de surf plein écran          ← public/hero/surf-bg.*
  *   3. titre blanc "Arthur Goubill"
  *   4. calque détouré surfeur / vague     ← public/hero/surf-fg.png
@@ -32,6 +32,7 @@ import {
   type MotionValue,
 } from "framer-motion";
 import { projects, type Project } from "@/data/projects";
+import { asset } from "@/lib/asset";
 
 // ─── Images du Hero ─────────────────────────────────────────────
 // Fichiers dans /public/hero/ :
@@ -41,8 +42,8 @@ import { projects, type Project } from "@/data/projects";
 //                Mets `null` si tu n'as pas de calque.
 // Si tu changes de photo, mets à jour width/height et les repères ci-dessous.
 const HERO_IMAGES = {
-  background: "/hero/surf-bg.webp",
-  foreground: "/hero/surf-fg.webp" as string | null,
+  background: "/hero/surf-bg-portimao.webp",
+  foreground: "/hero/surf-fg-portimao.webp" as string | null,
   alt: "Vagues au coucher du soleil à Portimão",
   width: 1170, // taille réelle de la photo (px)
   height: 780,
@@ -52,15 +53,12 @@ const HERO_IMAGES = {
 };
 const OBJECT_POSITION = `50% ${HERO_IMAGES.focusY * 100}%`;
 
-// Préfixe "/port" en production (GitHub Pages), vide en local.
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-const asset = (path: string) => `${BASE}${path}`;
 
 // ─── Timeline (en fraction du scroll de la section, 0 → 1) ───────
 // Ajuste ces repères pour changer le rythme.
 const T = {
   // La photo (et le titre posé dessus) monte d'un bloc, puis son bas se fond
-  // vers l'anthracite — comme sur la vidéo de référence.
+  // vers le noir — comme sur la vidéo de référence.
   photoRise: { at: [0, 0.46], y: ["0svh", "-190svh"] },
   photoZoom: [0, 0.46] as const, // léger zoom pendant la montée
   zoomTo: 1.1,
@@ -71,8 +69,8 @@ const T = {
   rowPan: [0.75, 1] as const, // la rangée glisse pour montrer les dernières cartes
 };
 
-// Couleur d'arrivée du fondu (anthracite)
-const DARK = "#23252D";
+// Couleur d'arrivée du fondu (noir)
+const DARK = "#07090D"; // = token abyss
 // Voile posé sur la photo (lisibilité du titre) : même valeur partout
 const TINT = { rgb: [48, 24, 6], alpha: 0.28 };
 const TINT_CSS = `rgb(${TINT.rgb.join(" ")} / ${TINT.alpha})`;
@@ -133,15 +131,16 @@ export default function SurfHero() {
   return (
     <section
       ref={sectionRef}
+      id="top"
       aria-label="Présentation"
-      className="relative h-[480vh] bg-[#23252D]"
+      className="relative h-[480vh] bg-abyss"
     >
       <div ref={frameRef} className="sticky top-0 h-svh w-full overflow-hidden">
         {/* 1. Nom ton sur ton (derrière la photo, visible une fois qu'elle a disparu) */}
         <motion.p
           aria-hidden
           style={{ opacity: ghostOpacity, y: ghostY }}
-          className="pointer-events-none absolute inset-x-0 bottom-[-0.14em] z-[1] select-none text-center font-display text-[10.8vw] font-black uppercase leading-none tracking-[-0.03em] whitespace-nowrap text-[#181A20]"
+          className="pointer-events-none absolute inset-x-0 bottom-[-0.14em] z-[1] select-none text-center font-display text-[10.8vw] font-black uppercase leading-none tracking-[-0.03em] whitespace-nowrap text-ghost"
         >
           Arthur Goubill
         </motion.p>
@@ -181,7 +180,7 @@ export default function SurfHero() {
 
         {/* 4. Calque détouré au premier plan (passe devant le titre) + fondu de couleur.
                Il monte avec la photo : la vague recouvre le nom, puis le bas de la photo
-               se prolonge par un dégradé (couleur du bas de la photo → anthracite). */}
+               se prolonge par un dégradé (couleur du bas de la photo → noir). */}
         <motion.div
           aria-hidden
           style={{ y: photoY, scale: photoScale }}
@@ -385,6 +384,7 @@ function ProjectCard({ project, index, total, progress }: CardProps) {
         <img
           src={asset(project.image)}
           alt=""
+          loading="lazy"
           style={{ objectPosition: project.imagePosition ?? "center" }}
           className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
@@ -397,9 +397,9 @@ function ProjectCard({ project, index, total, progress }: CardProps) {
       {/* Dégradé pour la lisibilité du titre */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
       <div className="absolute bottom-0 left-0 p-[clamp(0.75rem,1.4vw,1.25rem)]">
-        <h2 className="font-display text-[clamp(1rem,1.6vw,1.6rem)] font-bold leading-tight text-white">
+        <p className="font-display text-[clamp(1rem,1.6vw,1.6rem)] font-bold leading-tight text-white">
           {project.title}
-        </h2>
+        </p>
         <p className="mt-1 text-[clamp(0.7rem,0.9vw,0.875rem)] text-white/70">
           {project.subtitle}
         </p>
@@ -419,20 +419,14 @@ function ProjectCard({ project, index, total, progress }: CardProps) {
       }}
       className="shrink-0 [--card-w:64vw] sm:[--card-w:clamp(200px,21vw,340px)]"
     >
-      {project.href ? (
-        <a
-          href={project.href}
-          target="_blank"
-          rel="noreferrer"
-          className="group relative block aspect-[3/4] overflow-hidden rounded-sm"
-        >
-          {content}
-        </a>
-      ) : (
-        <div className="group relative aspect-[3/4] overflow-hidden rounded-sm">
-          {content}
-        </div>
-      )}
+      {/* Renvoie vers la fiche du projet dans la section « Projets » */}
+      <a
+        href={`#projet-${project.slug}`}
+        aria-label={`${project.title} : voir le projet`}
+        className="group relative block aspect-[3/4] overflow-hidden rounded-sm"
+      >
+        {content}
+      </a>
     </motion.li>
   );
 }
