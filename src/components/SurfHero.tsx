@@ -9,6 +9,10 @@
  * Toutes les valeurs viennent de `useTransform`, donc en remontant
  * l'animation se rejoue exactement à l'envers.
  *
+ * Chorégraphie : la photo monte et zoome, la vague recouvre le nom (qui ne bouge
+ * pas), puis le bas de la photo se prolonge par un dégradé vers l'anthracite,
+ * où apparaissent le nom ton sur ton et les cartes.
+ *
  * Calques (du fond vers l'avant) :
  *   0. fond anthracite #23252D (couleur de la section)
  *   1. "ARTHUR GOUBILL" ton sur ton #181A20 (apparaît après le fondu)
@@ -54,14 +58,23 @@ const asset = (path: string) => `${BASE}${path}`;
 // ─── Timeline (en fraction du scroll de la section, 0 → 1) ───────
 // Ajuste ces repères pour changer le rythme.
 const T = {
-  titleOut: [0, 0.24] as const, // le titre blanc descend sous le cadre
-  photoFade: [0.16, 0.38] as const, // la photo s'efface vers #23252D
-  ghostIn: [0.3, 0.44] as const, // "ARTHUR GOUBILL" sombre apparaît
-  cardsStart: 0.38, // première carte
-  cardStagger: 0.05, // décalage entre deux cartes
-  cardDuration: 0.14, // durée d'entrée d'une carte
-  rowPan: [0.74, 1] as const, // la rangée glisse pour montrer les dernières cartes
+  // La photo monte : lentement d'abord (la vague avale le nom), puis franchement
+  photoRise: { at: [0, 0.22, 0.5], y: ["0svh", "-45svh", "-205svh"] },
+  photoZoom: [0, 0.5] as const, // zoom continu pendant la montée
+  zoomTo: 1.18,
+  titleFade: [0.3, 0.38] as const, // le titre disparaît une fois recouvert
+  ghostIn: [0.46, 0.56] as const, // "ARTHUR GOUBILL" sombre apparaît
+  cardsStart: 0.5, // première carte
+  cardStagger: 0.045, // décalage entre deux cartes
+  cardDuration: 0.12, // durée d'entrée d'une carte
+  rowPan: [0.8, 1] as const, // la rangée glisse pour montrer les dernières cartes
 };
+
+// Couleur d'arrivée du fondu (anthracite)
+const DARK = "#23252D";
+// Voile posé sur la photo (lisibilité du titre) : même valeur partout
+const TINT = { rgb: [11, 22, 32], alpha: 0.3 };
+const TINT_CSS = `rgb(${TINT.rgb.join(" ")} / ${TINT.alpha})`;
 
 export default function SurfHero() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -77,12 +90,14 @@ export default function SurfHero() {
     offset: ["start start", "end end"],
   });
 
-  // ── Titre blanc : descend et passe sous le bas du cadre (overflow hidden)
-  const titleY = useTransform(scrollYProgress, [...T.titleOut], ["0vh", "70vh"]);
+  const bottomColor = useBottomColor(frameRef);
 
-  // ── Photo + calque détouré : fondu vers le fond anthracite, léger zoom
-  const photoOpacity = useTransform(scrollYProgress, [...T.photoFade], [1, 0]);
-  const photoScale = useTransform(scrollYProgress, [...T.photoFade], [1, 1.06]);
+  // ── Photo (fond + calque) : monte et zoome ensemble
+  const photoY = useTransform(scrollYProgress, T.photoRise.at, T.photoRise.y);
+  const photoScale = useTransform(scrollYProgress, [...T.photoZoom], [1, T.zoomTo]);
+
+  // ── Titre : ne bouge pas, il est avalé par la vague puis s'efface
+  const titleOpacity = useTransform(scrollYProgress, [...T.titleFade], [1, 0]);
 
   // ── Nom ton sur ton en bas de section
   const ghostOpacity = useTransform(scrollYProgress, [...T.ghostIn], [0, 1]);
@@ -114,7 +129,7 @@ export default function SurfHero() {
     <section
       ref={sectionRef}
       aria-label="Présentation"
-      className="relative h-[420vh] bg-[#23252D]"
+      className="relative h-[480vh] bg-[#23252D]"
     >
       <div ref={frameRef} className="sticky top-0 h-svh w-full overflow-hidden">
         {/* 1. Nom ton sur ton (derrière la photo, visible une fois qu'elle a disparu) */}
@@ -126,10 +141,10 @@ export default function SurfHero() {
           Arthur Goubill
         </motion.p>
 
-        {/* 2. Photo de surf plein écran */}
+        {/* 2. Photo de surf plein écran (monte + zoome) */}
         <motion.div
-          style={{ opacity: photoOpacity, scale: photoScale }}
-          className="absolute inset-0 z-[2] origin-bottom"
+          style={{ y: photoY, scale: photoScale }}
+          className="absolute inset-x-0 top-0 z-[2] h-svh origin-top"
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- export statique, images non optimisées */}
           <img
@@ -140,45 +155,64 @@ export default function SurfHero() {
             fetchPriority="high"
           />
           {/* voile léger pour que le titre blanc reste lisible sur le ciel clair */}
-          <div className="absolute inset-0 bg-[#0b1620]/30" />
+          <div className="absolute inset-0" style={{ background: TINT_CSS }} />
         </motion.div>
 
         {/* 3. Titre blanc, placé ENTRE la photo et le calque détouré */}
         <motion.h1
           ref={titleRef}
-          style={{ y: titleY, top: titleTop ?? "34%" }}
+          style={{ opacity: titleOpacity, top: titleTop ?? "34%" }}
           className="absolute inset-x-0 z-[3] text-center font-display font-black leading-[0.82] tracking-[-0.045em] text-white text-[22vw] sm:top-[38%] sm:text-[11.5vw]"
         >
           <span className="block sm:inline">Arthur</span>{" "}
           <span className="block sm:inline">Goubill</span>
         </motion.h1>
 
-        {/* 4. Calque détouré au premier plan (passe devant le titre) */}
-        {HERO_IMAGES.foreground && (
-          <motion.div
-            aria-hidden
-            style={{ opacity: photoOpacity, scale: photoScale }}
-            className="pointer-events-none absolute inset-0 z-[4] origin-bottom"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element -- export statique */}
-            <img
-              src={asset(HERO_IMAGES.foreground)}
-              alt=""
-              className="h-full w-full object-cover"
-              style={{ objectPosition: OBJECT_POSITION }}
-            />
-            {/* même voile que le fond, limité aux zones opaques du calque */}
+        {/* 4. Calque détouré au premier plan (passe devant le titre) + fondu de couleur.
+               Il monte avec la photo : la vague recouvre le nom, puis le bas de la photo
+               se prolonge par un dégradé (couleur du bas de la photo → anthracite). */}
+        <motion.div
+          aria-hidden
+          style={{ y: photoY, scale: photoScale }}
+          className="pointer-events-none absolute inset-x-0 top-0 z-[4] origin-top"
+        >
+          <div className="relative h-svh">
+            {HERO_IMAGES.foreground && (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element -- export statique */}
+                <img
+                  src={asset(HERO_IMAGES.foreground)}
+                  alt=""
+                  className="h-full w-full object-cover"
+                  style={{ objectPosition: OBJECT_POSITION }}
+                />
+                {/* même voile que le fond, limité aux zones opaques du calque */}
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background: TINT_CSS,
+                    maskImage: `url(${asset(HERO_IMAGES.foreground)})`,
+                    maskSize: "cover",
+                    maskPosition: OBJECT_POSITION,
+                    maskRepeat: "no-repeat",
+                  }}
+                />
+              </>
+            )}
+            {/* bas de la photo adouci vers sa propre couleur → pas de ligne nette */}
             <div
-              className="absolute inset-0 bg-[#0b1620]/30"
-              style={{
-                maskImage: `url(${asset(HERO_IMAGES.foreground)})`,
-                maskSize: "cover",
-                maskPosition: OBJECT_POSITION,
-                maskRepeat: "no-repeat",
-              }}
+              className="absolute inset-x-0 bottom-0 h-[14%]"
+              style={{ background: `linear-gradient(to bottom, transparent, ${bottomColor})` }}
             />
-          </motion.div>
-        )}
+          </div>
+          {/* Prolongement du bas de la photo vers le foncé */}
+          <div
+            className="-mt-px h-[85svh]"
+            style={{
+              background: `linear-gradient(to bottom, ${bottomColor} 0%, ${bottomColor} 8%, ${DARK} 100%)`,
+            }}
+          />
+        </motion.div>
 
         {/* 5. Rangée de cartes projets */}
         <div
@@ -203,6 +237,55 @@ export default function SurfHero() {
       </div>
     </section>
   );
+}
+
+// ─── Couleur du bas de la photo visible à l'écran ──────────────
+// Lit les pixels de la dernière bande visible de la photo (selon le cadrage
+// object-cover de l'écran : sable sur téléphone, mer/rivage sur PC) et
+// renvoie leur moyenne, voile compris. Recalculé au redimensionnement.
+function useBottomColor(frameRef: React.RefObject<HTMLDivElement | null>) {
+  const [color, setColor] = useState(DARK);
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const img = new Image();
+    let ctx: CanvasRenderingContext2D | null = null;
+    const update = () => {
+      if (!ctx || !img.naturalWidth) return;
+      const { clientWidth: w, clientHeight: h } = frame;
+      const iw = img.naturalWidth;
+      const ih = img.naturalHeight;
+      const scale = Math.max(w / iw, h / ih);
+      const offX = (iw * scale - w) / 2;
+      const offY = (ih * scale - h) * HERO_IMAGES.focusY;
+      // bande des 4 % du bas de la zone visible, en coordonnées de l'image
+      const x0 = Math.floor(offX / scale);
+      const x1 = Math.ceil((offX + w) / scale);
+      const yBottom = Math.min(ih, (offY + h) / scale);
+      const y0 = Math.max(0, Math.floor(yBottom - ih * 0.04));
+      const data = ctx.getImageData(x0, y0, Math.max(1, x1 - x0), Math.max(1, Math.floor(yBottom) - y0)).data;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        r += data[i]; g += data[i + 1]; b += data[i + 2]; n++;
+      }
+      const mix = (c: number, t: number) =>
+        Math.round((c / n) * (1 - TINT.alpha) + t * TINT.alpha);
+      setColor(`rgb(${mix(r, TINT.rgb[0])} ${mix(g, TINT.rgb[1])} ${mix(b, TINT.rgb[2])})`);
+    };
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx?.drawImage(img, 0, 0);
+      update();
+    };
+    img.src = asset(HERO_IMAGES.background);
+    const ro = new ResizeObserver(update);
+    ro.observe(frame);
+    return () => ro.disconnect();
+  }, [frameRef]);
+  return color;
 }
 
 // ─── Place le titre sur la crête de la vague ────────────────────
