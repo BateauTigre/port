@@ -9,9 +9,10 @@
  * Toutes les valeurs viennent de `useTransform`, donc en remontant
  * l'animation se rejoue exactement à l'envers.
  *
- * Chorégraphie : la photo monte et zoome, la vague recouvre le nom (qui ne bouge
- * pas), puis le bas de la photo se prolonge par un dégradé vers l'anthracite,
- * où apparaissent le nom ton sur ton et les cartes.
+ * Chorégraphie (d'après la vidéo de référence) : la photo monte d'un bloc avec
+ * le nom posé derrière la ligne de côte, avec un léger zoom ; son bas se prolonge
+ * par un dégradé (couleur du bas de la photo → anthracite) ; les cartes montent
+ * du bas en s'éclaircissant, puis le nom ton sur ton apparaît.
  *
  * Calques (du fond vers l'avant) :
  *   0. fond anthracite #23252D (couleur de la section)
@@ -42,12 +43,12 @@ import { projects, type Project } from "@/data/projects";
 const HERO_IMAGES = {
   background: "/hero/surf-bg.webp",
   foreground: "/hero/surf-fg.webp" as string | null,
-  alt: "Surfeur face aux vagues à Hossegor",
-  width: 687, // taille réelle de la photo (px)
-  height: 1031,
-  focusY: 0.56, // cadrage vertical (0 = haut, 1 = bas), comme object-position
-  waveLine: 0.531, // hauteur de la crête de la vague dans la photo (0 → 1)
-  sink: 0.16, // part d'UNE ligne de titre cachée derrière la vague (× taille de police)
+  alt: "Vagues au coucher du soleil à Portimão",
+  width: 1170, // taille réelle de la photo (px)
+  height: 780,
+  focusY: 0.5, // cadrage vertical (0 = haut, 1 = bas), comme object-position
+  waveLine: 0.438, // hauteur de la ligne de côte dans la photo (0 → 1)
+  sink: 0.07, // part d'UNE ligne de titre cachée derrière la côte (× taille de police)
 };
 const OBJECT_POSITION = `50% ${HERO_IMAGES.focusY * 100}%`;
 
@@ -58,22 +59,22 @@ const asset = (path: string) => `${BASE}${path}`;
 // ─── Timeline (en fraction du scroll de la section, 0 → 1) ───────
 // Ajuste ces repères pour changer le rythme.
 const T = {
-  // La photo monte : lentement d'abord (la vague avale le nom), puis franchement
-  photoRise: { at: [0, 0.22, 0.5], y: ["0svh", "-45svh", "-205svh"] },
-  photoZoom: [0, 0.5] as const, // zoom continu pendant la montée
-  zoomTo: 1.18,
-  titleFade: [0.3, 0.38] as const, // le titre disparaît une fois recouvert
-  ghostIn: [0.46, 0.56] as const, // "ARTHUR GOUBILL" sombre apparaît
-  cardsStart: 0.5, // première carte
-  cardStagger: 0.045, // décalage entre deux cartes
-  cardDuration: 0.12, // durée d'entrée d'une carte
-  rowPan: [0.8, 1] as const, // la rangée glisse pour montrer les dernières cartes
+  // La photo (et le titre posé dessus) monte d'un bloc, puis son bas se fond
+  // vers l'anthracite — comme sur la vidéo de référence.
+  photoRise: { at: [0, 0.46], y: ["0svh", "-190svh"] },
+  photoZoom: [0, 0.46] as const, // léger zoom pendant la montée
+  zoomTo: 1.1,
+  ghostIn: [0.4, 0.52] as const, // "ARTHUR GOUBILL" sombre apparaît
+  cardsStart: 0.24, // les cartes montent du bas pendant que la photo s'en va
+  cardStagger: 0.04, // décalage entre deux cartes (gauche → droite)
+  cardDuration: 0.18, // durée d'entrée d'une carte
+  rowPan: [0.75, 1] as const, // la rangée glisse pour montrer les dernières cartes
 };
 
 // Couleur d'arrivée du fondu (anthracite)
 const DARK = "#23252D";
 // Voile posé sur la photo (lisibilité du titre) : même valeur partout
-const TINT = { rgb: [11, 22, 32], alpha: 0.3 };
+const TINT = { rgb: [48, 24, 6], alpha: 0.28 };
 const TINT_CSS = `rgb(${TINT.rgb.join(" ")} / ${TINT.alpha})`;
 
 export default function SurfHero() {
@@ -94,10 +95,11 @@ export default function SurfHero() {
 
   // ── Photo (fond + calque) : monte et zoome ensemble
   const photoY = useTransform(scrollYProgress, T.photoRise.at, T.photoRise.y);
-  const photoScale = useTransform(scrollYProgress, [...T.photoZoom], [1, T.zoomTo]);
-
-  // ── Titre : ne bouge pas, il est avalé par la vague puis s'efface
-  const titleOpacity = useTransform(scrollYProgress, [...T.titleFade], [1, 0]);
+  const photoScale = useTransform(
+    scrollYProgress,
+    [...T.photoZoom],
+    [1, T.zoomTo],
+  );
 
   // ── Nom ton sur ton en bas de section
   const ghostOpacity = useTransform(scrollYProgress, [...T.ghostIn], [0, 1]);
@@ -119,11 +121,14 @@ export default function SurfHero() {
     return () => ro.disconnect();
   }, [overflow]);
 
-  const rowX = useTransform<number, number>([scrollYProgress, overflow], ([p, o]) => {
-    const [a, b] = T.rowPan;
-    const t = Math.min(1, Math.max(0, (p - a) / (b - a)));
-    return -t * o;
-  });
+  const rowX = useTransform<number, number>(
+    [scrollYProgress, overflow],
+    ([p, o]) => {
+      const [a, b] = T.rowPan;
+      const t = Math.min(1, Math.max(0, (p - a) / (b - a)));
+      return -t * o;
+    },
+  );
 
   return (
     <section
@@ -158,15 +163,21 @@ export default function SurfHero() {
           <div className="absolute inset-0" style={{ background: TINT_CSS }} />
         </motion.div>
 
-        {/* 3. Titre blanc, placé ENTRE la photo et le calque détouré */}
-        <motion.h1
-          ref={titleRef}
-          style={{ opacity: titleOpacity, top: titleTop ?? "34%" }}
-          className="absolute inset-x-0 z-[3] text-center font-display font-black leading-[0.82] tracking-[-0.045em] text-white text-[22vw] sm:top-[38%] sm:text-[11.5vw]"
+        {/* 3. Titre blanc, placé ENTRE la photo et le calque détouré.
+               Il monte avec la photo (même mouvement) : il reste calé sur la côte. */}
+        <motion.div
+          style={{ y: photoY, scale: photoScale }}
+          className="pointer-events-none absolute inset-x-0 top-0 z-[3] h-svh origin-top"
         >
-          <span className="block sm:inline">Arthur</span>{" "}
-          <span className="block sm:inline">Goubill</span>
-        </motion.h1>
+          <motion.h1
+            ref={titleRef}
+            style={{ top: titleTop ?? "34%" }}
+            className="absolute inset-x-0 z-[3] text-center font-display font-black leading-[0.82] tracking-[-0.045em] text-white text-[22vw] sm:top-[38%] sm:text-[11.5vw]"
+          >
+            <span className="block sm:inline">Arthur</span>{" "}
+            <span className="block sm:inline">Goubill</span>
+          </motion.h1>
+        </motion.div>
 
         {/* 4. Calque détouré au premier plan (passe devant le titre) + fondu de couleur.
                Il monte avec la photo : la vague recouvre le nom, puis le bas de la photo
@@ -202,7 +213,9 @@ export default function SurfHero() {
             {/* bas de la photo adouci vers sa propre couleur → pas de ligne nette */}
             <div
               className="absolute inset-x-0 bottom-0 h-[14%]"
-              style={{ background: `linear-gradient(to bottom, transparent, ${bottomColor})` }}
+              style={{
+                background: `linear-gradient(to bottom, transparent, ${bottomColor})`,
+              }}
             />
           </div>
           {/* Prolongement du bas de la photo vers le foncé */}
@@ -263,14 +276,27 @@ function useBottomColor(frameRef: React.RefObject<HTMLDivElement | null>) {
       const x1 = Math.ceil((offX + w) / scale);
       const yBottom = Math.min(ih, (offY + h) / scale);
       const y0 = Math.max(0, Math.floor(yBottom - ih * 0.04));
-      const data = ctx.getImageData(x0, y0, Math.max(1, x1 - x0), Math.max(1, Math.floor(yBottom) - y0)).data;
-      let r = 0, g = 0, b = 0, n = 0;
+      const data = ctx.getImageData(
+        x0,
+        y0,
+        Math.max(1, x1 - x0),
+        Math.max(1, Math.floor(yBottom) - y0),
+      ).data;
+      let r = 0,
+        g = 0,
+        b = 0,
+        n = 0;
       for (let i = 0; i < data.length; i += 4) {
-        r += data[i]; g += data[i + 1]; b += data[i + 2]; n++;
+        r += data[i];
+        g += data[i + 1];
+        b += data[i + 2];
+        n++;
       }
       const mix = (c: number, t: number) =>
         Math.round((c / n) * (1 - TINT.alpha) + t * TINT.alpha);
-      setColor(`rgb(${mix(r, TINT.rgb[0])} ${mix(g, TINT.rgb[1])} ${mix(b, TINT.rgb[2])})`);
+      setColor(
+        `rgb(${mix(r, TINT.rgb[0])} ${mix(g, TINT.rgb[1])} ${mix(b, TINT.rgb[2])})`,
+      );
     };
     img.onload = () => {
       const canvas = document.createElement("canvas");
@@ -332,15 +358,25 @@ function ProjectCard({ project, index, total, progress }: CardProps) {
   const start = T.cardsStart + index * T.cardStagger;
   const end = start + T.cardDuration;
 
-  const opacity = useTransform(progress, [start, end], [0, 1]);
-  const x = useTransform(progress, [start, end], [-60, 0]);
-  const y = useTransform(progress, [start, end], [90, 0]);
+  // Comme sur la référence : la carte monte du bas, apparaît et s'éclaircit.
+  const opacity = useTransform(
+    progress,
+    [start, start + T.cardDuration * 0.6],
+    [0, 1],
+  );
+  const y = useTransform(progress, [start, end], ["45svh", "0svh"]);
+  const filter = useTransform(
+    progress,
+    [start, end],
+    ["brightness(0.35)", "brightness(1)"],
+  );
 
   // Les cartes de gauche sont plus grandes, celles de droite plus petites
   // et un peu plus basses (effet de perspective).
   const t = total > 1 ? index / (total - 1) : 0;
   const size = 1 - t * 0.32; // 100 % → 68 %
-  const offsetTop = `${t * 7}svh`; // 0 → 7svh
+  // + petit décalage alterné haut/bas, comme les cartes de la référence
+  const offsetTop = `${t * 7 + (index % 2 === 0 ? 2.5 : 0)}svh`;
 
   const content = (
     <>
@@ -375,8 +411,8 @@ function ProjectCard({ project, index, total, progress }: CardProps) {
     <motion.li
       style={{
         opacity,
-        x,
         y,
+        filter,
         marginTop: offsetTop,
         // largeur de base responsive × facteur de taille
         width: `calc(var(--card-w) * ${size})`,
@@ -393,7 +429,9 @@ function ProjectCard({ project, index, total, progress }: CardProps) {
           {content}
         </a>
       ) : (
-        <div className="group relative aspect-[3/4] overflow-hidden rounded-sm">{content}</div>
+        <div className="group relative aspect-[3/4] overflow-hidden rounded-sm">
+          {content}
+        </div>
       )}
     </motion.li>
   );

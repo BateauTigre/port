@@ -4,9 +4,9 @@ export type PhotoCredit = { usage: string; author: string; url: string };
 
 export const photoCredits: PhotoCredit[] = [
   {
-    usage: "Photo d'accueil (Hossegor)",
-    author: "Joackim Weiler",
-    url: "https://unsplash.com/photos/SCenXOv4CTI",
+    usage: "Photo d'accueil (Portimão)",
+    author: "Tino Rischawy",
+    url: "https://unsplash.com/photos/pNegiKM1eDk",
   },
   { usage: "BUT-INFO", author: "AltumCode", url: "https://unsplash.com/photos/zE007SNgcdE" },
   {
