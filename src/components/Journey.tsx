@@ -64,14 +64,14 @@ function TiltCard() {
         rel="noreferrer"
         onPointerMove={move}
         onPointerLeave={leave}
-        className="relative block overflow-hidden rounded-[4px] bg-foam transition-transform duration-300 ease-[var(--ease-out-soft)] will-change-transform"
+        className="relative block overflow-hidden rounded-[4px] border border-line bg-abyss transition-transform duration-300 ease-[var(--ease-out-soft)] will-change-transform"
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- export statique */}
         <img
           src={asset(cv.preview)}
           alt={cv.previewAlt}
-          width={480}
-          height={679}
+          width={960}
+          height={1358}
           loading="lazy"
           className="block h-auto w-full"
         />

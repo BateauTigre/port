@@ -95,11 +95,11 @@ export const experience = [
 export const cv = {
   title: "Mon CV",
   lead: "Formation, projets et expériences sur une page.",
-  preview: "/cv/cv-fr.webp",
+  preview: "/cv/cv-fr.webp?v=2",
   previewAlt: "Aperçu du CV d'Arthur Goubill",
   files: [
-    { label: "Télécharger le CV (PDF)", href: "/cv/arthur-goubill-cv-fr.pdf" },
-    { label: "Resume in English (PDF)", href: "/cv/arthur-goubill-cv-en.pdf" },
+    { label: "Télécharger le CV (PDF)", href: "/cv/arthur-goubill-cv-fr.pdf?v=2" },
+    { label: "Resume in English (PDF)", href: "/cv/arthur-goubill-cv-en.pdf?v=2" },
   ],
 };
 

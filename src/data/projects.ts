@@ -5,7 +5,7 @@
 // image : chemin dans /public (ex. "/projects/but-info.webp")
 //         ou URL Unsplash complète (https://images.unsplash.com/…).
 //         Sans image, la carte garde le dégradé `tint`.
-// status : "wip" = en cours, "soon" = bientôt en ligne, "secret" = projet mystère.
+// status : "soon" = bientôt en ligne, "secret" = projet mystère.
 // ─────────────────────────────────────────────────────────────
 
 export type ProjectLink = { label: string; href: string };
@@ -20,12 +20,14 @@ export type Project = {
   stack: string[];
   links: ProjectLink[];
   note?: string;
-  status?: "wip" | "soon" | "secret";
+  status?: "soon" | "secret";
   image?: string;
   /** Cadrage de l'image (object-position), ex. "50% 80%" */
   imagePosition?: string;
   /** Dégradé CSS de secours quand il n'y a pas d'image */
   tint: string;
+  /** true = une des 4 cartes mises en avant dans le Hero */
+  featured?: boolean;
 };
 
 /** Photos chargées depuis Unsplash (licence Unsplash, crédits dans credits.ts) */
@@ -33,12 +35,27 @@ const unsplash = (id: string) =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=900&q=75`;
 
 export const statusLabel: Record<NonNullable<Project["status"]>, string> = {
-  wip: "En cours",
   soon: "Bientôt en ligne",
   secret: "Secret",
 };
 
 export const projects: Project[] = [
+  {
+    slug: "surfsite",
+    title: "Surfsite",
+    subtitle: "Les vagues de France, spot par spot",
+    description:
+      "Les conditions de surf en France en temps réel : 222 spots du Nord à la Corse, une note des vagues de 0 à 5 calculée spot par spot, le top 10 du jour, une carte interactive et 15 jours de prévisions (houle, vent, marée).",
+    stack: ["JavaScript", "MapLibre", "API Open-Meteo", "GitHub Pages"],
+    links: [
+      { label: "Voir le site", href: "https://bateautigre.github.io/surfsite/" },
+      { label: "Voir le code", href: "https://github.com/BateauTigre/surfsite" },
+    ],
+    image: "/projects/surfsite.webp",
+    imagePosition: "80% 50%",
+    tint: "linear-gradient(160deg, #7dd3fc 0%, #1e3a5f 100%)",
+    featured: true,
+  },
   {
     slug: "foulee",
     title: "Foulée",
@@ -51,6 +68,7 @@ export const projects: Project[] = [
     image: unsplash("1534268719362-ff07ab5133b3"),
     imagePosition: "50% 60%",
     tint: "linear-gradient(160deg, #e9a23b 0%, #3a1f0b 100%)",
+    featured: true,
   },
   {
     slug: "but-info",
@@ -65,6 +83,7 @@ export const projects: Project[] = [
     ],
     image: "/projects/but-info.webp",
     tint: "linear-gradient(160deg, #3d5a80 0%, #1b263b 100%)",
+    featured: true,
   },
   {
     slug: "memo-52",
@@ -104,6 +123,7 @@ export const projects: Project[] = [
     image: "/projects/carte-films.webp",
     imagePosition: "50% 85%",
     tint: "linear-gradient(160deg, #e07a5f 0%, #3d2c3e 100%)",
+    featured: true,
   },
   {
     slug: "deezer",
@@ -117,22 +137,12 @@ export const projects: Project[] = [
     tint: "linear-gradient(160deg, #a78bfa 0%, #2a2140 100%)",
   },
   {
-    slug: "meteo",
-    title: "Site météo",
-    subtitle: "Prévisions, en cours",
-    description: "Un site de prévisions météo, en cours de construction.",
-    stack: [],
-    status: "wip",
-    links: [],
-    image: "/projects/meteo.webp",
-    tint: "linear-gradient(160deg, #7dd3fc 0%, #1e3a5f 100%)",
-  },
-  {
     slug: "secret",
     title: "???",
-    subtitle: "Projet secret",
-    description: "Un jeu, sur Roblox. Je n'en dis pas plus pour l'instant.",
-    stack: ["Roblox", "Luau"],
+    subtitle: "Bientôt une adresse",
+    description:
+      "Un projet à deux, qui sort du cadre des études. Des maquettes, des devis, beaucoup de cafés, et bientôt une adresse à vous donner. Je n'en dis pas plus pour l'instant.",
+    stack: [],
     status: "secret",
     links: [],
     image: unsplash("1723447772870-060d5f505ae5"),

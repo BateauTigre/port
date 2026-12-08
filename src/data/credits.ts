@@ -26,7 +26,7 @@ export const photoCredits: PhotoCredit[] = [
     author: "Bhautik Patel",
     url: "https://unsplash.com/photos/4R8CLj_mf2A",
   },
-  { usage: "Projet secret", author: "nemo", url: "https://unsplash.com/photos/x2oJpulkdHc" },
+  { usage: "Projet mystère", author: "nemo", url: "https://unsplash.com/photos/x2oJpulkdHc" },
   {
     usage: "Profil (surfeur)",
     author: "Andrew Stickelman",

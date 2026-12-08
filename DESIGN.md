@@ -31,6 +31,18 @@ Les composants utilisent les noms (variables CSS / classes Tailwind), jamais un 
 Contrastes (WCAG) : foam/abyss 17,3 · sand/abyss 7,5 · gold/abyss 10,6 ·
 gold-ink/gold 9,8. Tout passe AA, le texte secondaire compris.
 
+**Retour du soleil (section Projets)** : la page repasse du noir au doré de la
+photo, puis redescend vers le noir (noir → braise `#8F5214` → or `#E39A35` → `sun`).
+
+| Nom | Hex | Rôle |
+|---|---|---|
+| `sun` | `#F2C86A` | fond doré de la section Projets |
+| `gold-ink` | `#1A1205` | texte sur le doré (11,7:1) |
+| `sun-muted` | `#5A3F12` | texte secondaire sur le doré (6,2:1) |
+| `ember` | `#7A3E05` | copie des liens qui roulent sur le doré |
+
+Parcours de la page : photo dorée → noir → doré (Projets) → noir jusqu'en bas.
+
 Erreur de formulaire : `#FF8A73` (texte + bordure, toujours accompagné d'un message écrit).
 
 ## 2. Typographie
@@ -69,7 +81,8 @@ Lignes de texte : 60 à 70 caractères max.
 - **Bouton principal** : pilule or, texte `gold-ink`. Survol : léger aimant (desktop). Focus : anneau or 2px décalé.
 - **Bouton secondaire** : pilule bordure `line`, texte foam ; survol bordure or.
 - **Liens** : « liens qui roulent » (le texte monte, sa copie or arrive).
-- **Liste de projets** : lignes séparées par `line`, aperçu image qui suit la souris (desktop), miniature dans la ligne (mobile).
+- **Liste de projets** : sur fond doré, lignes séparées par un trait encre à 20 %, miniature dans la ligne sur téléphone seulement.
+- **CV** : même thème (bandeau coucher de soleil, fond nuit, Outfit, accents or), généré par `tools/cv/build.py`.
 - **Champs** : fond `deep`, bordure `line`, label visible au-dessus, erreur sous le champ.
 
 ## 6. Images et icônes
@@ -86,8 +99,9 @@ Lignes de texte : 60 à 70 caractères max.
 | Pilule à surbrillance | Navigation | site de Gabriel |
 | Mots qui s'allument au défilement | À propos | site de Gabriel |
 | Bandeau qui penche avec la vitesse | Stack | site de Gabriel |
-| Liste avec aperçu qui suit la souris | Projets | site de Gabriel |
 | Carte inclinée avec reflet | CV | site de Gabriel |
 | Bouton aimanté, liens qui roulent | Contact | site de Gabriel |
 
 `prefers-reduced-motion` : plus d'aimant, d'inclinaison, de bandeau ni de mots qui s'allument ; le Hero garde seulement le défilement.
+
+Hero : 4 projets mis en avant seulement (`featured: true` dans `src/data/projects.ts`).

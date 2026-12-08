@@ -3,7 +3,7 @@
 /**
  * SurfHero — Hero plein écran + chorégraphie au scroll.
  *
- * Fonctionnement : la <section> fait ~420vh de haut et contient un cadre
+ * Fonctionnement : la <section> fait ~320vh de haut et contient un cadre
  * `sticky` de 100vh. Tant que l'on scrolle dans la section, le cadre reste
  * collé à l'écran et `scrollYProgress` (0 → 1) pilote toutes les animations.
  * Toutes les valeurs viennent de `useTransform`, donc en remontant
@@ -12,21 +12,19 @@
  * Chorégraphie (d'après la vidéo de référence) : la photo monte d'un bloc avec
  * le nom posé derrière la ligne de côte, avec un léger zoom ; son bas se prolonge
  * par un dégradé (couleur du bas de la photo → noir) ; les cartes montent
- * du bas en s'éclaircissant, puis le nom ton sur ton apparaît.
+ * du bas en s'éclaircissant (4 projets mis en avant).
  *
  * Calques (du fond vers l'avant) :
  *   0. fond quasi noir « abyss » (couleur de la section)
- *   1. "ARTHUR GOUBILL" ton sur ton « ghost » (apparaît après le fondu)
  *   2. photo de surf plein écran          ← public/hero/surf-bg.*
  *   3. titre blanc "Arthur Goubill"
  *   4. calque détouré surfeur / vague     ← public/hero/surf-fg.png
- *   5. rangée de cartes projets
+ *   5. les 4 cartes projets
  */
 
 import { useLayoutEffect, useRef, useState } from "react";
 import {
   motion,
-  useMotionValue,
   useScroll,
   useTransform,
   type MotionValue,
@@ -59,15 +57,16 @@ const OBJECT_POSITION = `50% ${HERO_IMAGES.focusY * 100}%`;
 const T = {
   // La photo (et le titre posé dessus) monte d'un bloc, puis son bas se fond
   // vers le noir — comme sur la vidéo de référence.
-  photoRise: { at: [0, 0.46], y: ["0svh", "-190svh"] },
-  photoZoom: [0, 0.46] as const, // léger zoom pendant la montée
+  photoRise: { at: [0, 0.5], y: ["0svh", "-190svh"] },
+  photoZoom: [0, 0.5] as const, // léger zoom pendant la montée
   zoomTo: 1.1,
-  ghostIn: [0.4, 0.52] as const, // "ARTHUR GOUBILL" sombre apparaît
   cardsStart: 0.24, // les cartes montent du bas pendant que la photo s'en va
-  cardStagger: 0.04, // décalage entre deux cartes (gauche → droite)
-  cardDuration: 0.18, // durée d'entrée d'une carte
-  rowPan: [0.75, 1] as const, // la rangée glisse pour montrer les dernières cartes
+  cardStagger: 0.08, // décalage entre deux cartes (gauche → droite)
+  cardDuration: 0.3, // durée d'entrée d'une carte
 };
+
+// Les 4 projets mis en avant (featured: true dans data/projects.ts)
+const featured = projects.filter((p) => p.featured).slice(0, 4);
 
 // Couleur d'arrivée du fondu (noir)
 const DARK = "#07090D"; // = token abyss
@@ -79,7 +78,6 @@ export default function SurfHero() {
   const sectionRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const rowRef = useRef<HTMLDivElement>(null);
   const titleTop = useWaveAnchoredTop(frameRef, titleRef);
 
   // 0 quand le haut de la section touche le haut de l'écran,
@@ -99,52 +97,14 @@ export default function SurfHero() {
     [1, T.zoomTo],
   );
 
-  // ── Nom ton sur ton en bas de section
-  const ghostOpacity = useTransform(scrollYProgress, [...T.ghostIn], [0, 1]);
-  const ghostY = useTransform(scrollYProgress, [...T.ghostIn], ["30%", "0%"]);
-
-  // ── Défilement horizontal de la rangée si elle dépasse l'écran
-  const overflow = useMotionValue(0);
-  useLayoutEffect(() => {
-    const row = rowRef.current;
-    if (!row) return;
-    const list = row.firstElementChild as HTMLElement | null;
-    // offsetWidth ignore les transforms → mesure fiable de la largeur réelle de la rangée
-    const measure = () =>
-      overflow.set(Math.max(0, (list?.offsetWidth ?? 0) - row.clientWidth));
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(row);
-    if (list) ro.observe(list);
-    return () => ro.disconnect();
-  }, [overflow]);
-
-  const rowX = useTransform<number, number>(
-    [scrollYProgress, overflow],
-    ([p, o]) => {
-      const [a, b] = T.rowPan;
-      const t = Math.min(1, Math.max(0, (p - a) / (b - a)));
-      return -t * o;
-    },
-  );
-
   return (
     <section
       ref={sectionRef}
       id="top"
       aria-label="Présentation"
-      className="relative h-[480vh] bg-abyss"
+      className="relative h-[320vh] bg-abyss"
     >
       <div ref={frameRef} className="sticky top-0 h-svh w-full overflow-hidden">
-        {/* 1. Nom ton sur ton (derrière la photo, visible une fois qu'elle a disparu) */}
-        <motion.p
-          aria-hidden
-          style={{ opacity: ghostOpacity, y: ghostY }}
-          className="pointer-events-none absolute inset-x-0 bottom-[-0.14em] z-[1] select-none text-center font-display text-[10.8vw] font-black uppercase leading-none tracking-[-0.03em] whitespace-nowrap text-ghost"
-        >
-          Arthur Goubill
-        </motion.p>
-
         {/* 2. Photo de surf plein écran (monte + zoome) */}
         <motion.div
           style={{ y: photoY, scale: photoScale }}
@@ -226,25 +186,18 @@ export default function SurfHero() {
           />
         </motion.div>
 
-        {/* 5. Rangée de cartes projets */}
-        <div
-          ref={rowRef}
-          className="absolute inset-x-0 top-[20svh] z-[5] overflow-visible sm:top-[14svh]"
-        >
-          <motion.ul
-            style={{ x: rowX }}
-            className="flex w-max items-start gap-[3vw] px-[6vw] sm:gap-[1.6vw]"
-          >
-            {projects.map((project, i) => (
+        {/* 5. Les 4 cartes projets, bien réparties (2 × 2 sur téléphone) */}
+        <div className="absolute inset-0 z-[5] flex items-center px-6 sm:px-[6vw]">
+          <ul className="mx-auto grid w-full max-w-[1400px] grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 sm:gap-x-[3vw]">
+            {featured.map((project, i) => (
               <ProjectCard
                 key={project.slug}
                 project={project}
                 index={i}
-                total={projects.length}
                 progress={scrollYProgress}
               />
             ))}
-          </motion.ul>
+          </ul>
         </div>
       </div>
     </section>
@@ -348,11 +301,10 @@ function useWaveAnchoredTop(
 type CardProps = {
   project: Project;
   index: number;
-  total: number;
   progress: MotionValue<number>;
 };
 
-function ProjectCard({ project, index, total, progress }: CardProps) {
+function ProjectCard({ project, index, progress }: CardProps) {
   // Fenêtre de scroll propre à la carte : elles arrivent l'une après l'autre.
   const start = T.cardsStart + index * T.cardStagger;
   const end = start + T.cardDuration;
@@ -370,12 +322,8 @@ function ProjectCard({ project, index, total, progress }: CardProps) {
     ["brightness(0.35)", "brightness(1)"],
   );
 
-  // Les cartes de gauche sont plus grandes, celles de droite plus petites
-  // et un peu plus basses (effet de perspective).
-  const t = total > 1 ? index / (total - 1) : 0;
-  const size = 1 - t * 0.32; // 100 % → 68 %
-  // + petit décalage alterné haut/bas, comme les cartes de la référence
-  const offsetTop = `${t * 7 + (index % 2 === 0 ? 2.5 : 0)}svh`;
+  // Petit décalage alterné haut/bas, comme les cartes de la référence
+  const offsetTop = index % 2 === 0 ? "0svh" : "5svh";
 
   const content = (
     <>
@@ -414,10 +362,8 @@ function ProjectCard({ project, index, total, progress }: CardProps) {
         y,
         filter,
         marginTop: offsetTop,
-        // largeur de base responsive × facteur de taille
-        width: `calc(var(--card-w) * ${size})`,
       }}
-      className="shrink-0 [--card-w:64vw] sm:[--card-w:clamp(200px,21vw,340px)]"
+      className="mx-auto w-full max-w-[200px] sm:max-w-[320px]"
     >
       {/* Renvoie vers la fiche du projet dans la section « Projets » */}
       <a

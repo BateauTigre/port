@@ -15,6 +15,11 @@
   --color-gold-ink: #1a1205; /* texte sur l'or */
   --color-error: #ff8a73;
 
+  /* Retour du soleil (section Projets) */
+  --color-sun: #f2c86a; /* fond doré, repris du ciel de la photo */
+  --color-sun-muted: #5a3f12; /* texte secondaire sur le doré (6,2:1) */
+  --color-ember: #7a3e05; /* copie des liens qui roulent sur le doré */
+
   --ease-out-soft: cubic-bezier(0.2, 0.75, 0.2, 1);
   --ease-in-out-strong: cubic-bezier(0.7, 0, 0.3, 1);
 }
@@ -60,7 +65,7 @@ body {
 .roll > span {
   display: block;
   transition: transform 0.45s var(--ease-in-out-strong);
-  text-shadow: 0 1.15em 0 var(--color-gold);
+  text-shadow: 0 1.15em 0 var(--roll-color, var(--color-gold));
 }
 .roll:hover > span,
 .roll:focus-visible > span {
