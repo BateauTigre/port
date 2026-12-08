@@ -18,7 +18,7 @@
  *   5. rangée de cartes projets
  */
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   motion,
   useMotionValue,
@@ -29,16 +29,23 @@ import {
 import { projects, type Project } from "@/data/projects";
 
 // ─── Images du Hero ─────────────────────────────────────────────
-// Remplace ces fichiers dans /public/hero/ (garde les mêmes noms ou change ici).
-// - background : la photo complète (JPG/WebP conseillé, ≥ 2400px de large)
-// - foreground : la même photo, même cadrage, MÊME taille, où seul le surfeur
-//                (ou la crête de la vague) est gardé, le reste transparent (PNG/WebP).
-//                Mets `null` si tu n'as pas encore de détourage.
+// Fichiers dans /public/hero/ :
+// - background : la photo complète
+// - foreground : la même photo, MÊME taille, où le ciel est transparent
+//                (vagues + plage + surfeur gardés) → le nom passe derrière la vague.
+//                Mets `null` si tu n'as pas de calque.
+// Si tu changes de photo, mets à jour width/height et les repères ci-dessous.
 const HERO_IMAGES = {
-  background: "/hero/surf-bg.svg",
-  foreground: "/hero/surf-fg.svg" as string | null,
-  alt: "Surfeur sur une vague",
+  background: "/hero/surf-bg.webp",
+  foreground: "/hero/surf-fg.webp" as string | null,
+  alt: "Surfeur face aux vagues à Hossegor",
+  width: 687, // taille réelle de la photo (px)
+  height: 1031,
+  focusY: 0.56, // cadrage vertical (0 = haut, 1 = bas), comme object-position
+  waveLine: 0.531, // hauteur de la crête de la vague dans la photo (0 → 1)
+  sink: 0.16, // part d'UNE ligne de titre cachée derrière la vague (× taille de police)
 };
+const OBJECT_POSITION = `50% ${HERO_IMAGES.focusY * 100}%`;
 
 // Préfixe "/port" en production (GitHub Pages), vide en local.
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -58,7 +65,10 @@ const T = {
 
 export default function SurfHero() {
   const sectionRef = useRef<HTMLElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
+  const titleTop = useWaveAnchoredTop(frameRef, titleRef);
 
   // 0 quand le haut de la section touche le haut de l'écran,
   // 1 quand le bas de la section touche le bas de l'écran.
@@ -106,7 +116,7 @@ export default function SurfHero() {
       aria-label="Présentation"
       className="relative h-[420vh] bg-[#23252D]"
     >
-      <div className="sticky top-0 h-svh w-full overflow-hidden">
+      <div ref={frameRef} className="sticky top-0 h-svh w-full overflow-hidden">
         {/* 1. Nom ton sur ton (derrière la photo, visible une fois qu'elle a disparu) */}
         <motion.p
           aria-hidden
@@ -126,14 +136,18 @@ export default function SurfHero() {
             src={asset(HERO_IMAGES.background)}
             alt={HERO_IMAGES.alt}
             className="h-full w-full object-cover"
+            style={{ objectPosition: OBJECT_POSITION }}
             fetchPriority="high"
           />
+          {/* voile léger pour que le titre blanc reste lisible sur le ciel clair */}
+          <div className="absolute inset-0 bg-[#0b1620]/30" />
         </motion.div>
 
         {/* 3. Titre blanc, placé ENTRE la photo et le calque détouré */}
         <motion.h1
-          style={{ y: titleY }}
-          className="absolute inset-x-0 top-[34%] z-[3] text-center font-display font-black leading-[0.82] tracking-[-0.045em] text-white text-[22vw] sm:top-[38%] sm:text-[11.5vw]"
+          ref={titleRef}
+          style={{ y: titleY, top: titleTop ?? "34%" }}
+          className="absolute inset-x-0 z-[3] text-center font-display font-black leading-[0.82] tracking-[-0.045em] text-white text-[22vw] sm:top-[38%] sm:text-[11.5vw]"
         >
           <span className="block sm:inline">Arthur</span>{" "}
           <span className="block sm:inline">Goubill</span>
@@ -151,6 +165,17 @@ export default function SurfHero() {
               src={asset(HERO_IMAGES.foreground)}
               alt=""
               className="h-full w-full object-cover"
+              style={{ objectPosition: OBJECT_POSITION }}
+            />
+            {/* même voile que le fond, limité aux zones opaques du calque */}
+            <div
+              className="absolute inset-0 bg-[#0b1620]/30"
+              style={{
+                maskImage: `url(${asset(HERO_IMAGES.foreground)})`,
+                maskSize: "cover",
+                maskPosition: OBJECT_POSITION,
+                maskRepeat: "no-repeat",
+              }}
             />
           </motion.div>
         )}
@@ -178,6 +203,37 @@ export default function SurfHero() {
       </div>
     </section>
   );
+}
+
+// ─── Place le titre sur la crête de la vague ────────────────────
+// Calcule où tombe la ligne de vague de la photo à l'écran (même calcul
+// que object-cover + object-position) et pose le bas du titre dessus.
+function useWaveAnchoredTop(
+  frameRef: React.RefObject<HTMLDivElement | null>,
+  titleRef: React.RefObject<HTMLHeadingElement | null>,
+) {
+  const [top, setTop] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    const title = titleRef.current;
+    if (!frame || !title) return;
+    const update = () => {
+      const { clientWidth: w, clientHeight: h } = frame;
+      const { width: iw, height: ih, focusY, waveLine, sink } = HERO_IMAGES;
+      const scale = Math.max(w / iw, h / ih);
+      const offsetY = (ih * scale - h) * focusY;
+      const waveY = ih * waveLine * scale - offsetY;
+      const th = title.offsetHeight;
+      const fontSize = parseFloat(getComputedStyle(title).fontSize);
+      setTop(waveY - th + fontSize * sink);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(frame);
+    ro.observe(title);
+    return () => ro.disconnect();
+  }, [frameRef, titleRef]);
+  return top;
 }
 
 // ─── Carte projet ───────────────────────────────────────────────
@@ -210,6 +266,7 @@ function ProjectCard({ project, index, total, progress }: CardProps) {
         <img
           src={asset(project.image)}
           alt=""
+          style={{ objectPosition: project.imagePosition ?? "center" }}
           className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
       ) : (

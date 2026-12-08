@@ -11,6 +11,8 @@ export type Project = {
   title: string;
   subtitle: string;
   image?: string;
+  /** Cadrage de l'image dans la carte (object-position), ex. "50% 80%" */
+  imagePosition?: string;
   /** Dégradé CSS de secours quand il n'y a pas encore d'image */
   tint: string;
   href?: string;
@@ -19,6 +21,7 @@ export type Project = {
 export const projects: Project[] = [
   {
     slug: "but-info",
+    image: "/projects/but-info.webp",
     title: "BUT-INFO",
     subtitle: "Site de révision pour la promo",
     tint: "linear-gradient(160deg, #3d5a80 0%, #1b263b 100%)",
@@ -26,18 +29,23 @@ export const projects: Project[] = [
   },
   {
     slug: "carte-films",
+    image: "/projects/carte-films.webp",
+    imagePosition: "50% 85%",
     title: "Carte des films",
     subtitle: "Données TMDB, UMAP, canvas",
     tint: "linear-gradient(160deg, #e07a5f 0%, #3d2c3e 100%)",
   },
   {
     slug: "memo-52",
+    image: "/projects/memo-52.webp",
+    imagePosition: "55% 50%",
     title: "Mémo 52",
     subtitle: "Jeu de mémoire de cartes",
     tint: "linear-gradient(160deg, #81b29a 0%, #22333b 100%)",
   },
   {
     slug: "griboulade",
+    image: "/projects/griboulade.webp",
     title: "Griboulade",
     subtitle: "Remake de Gartic Phone",
     tint: "linear-gradient(160deg, #f2cc8f 0%, #5e4b3c 100%)",
@@ -50,6 +58,7 @@ export const projects: Project[] = [
   },
   {
     slug: "meteo",
+    image: "/projects/meteo.webp",
     title: "Météo",
     subtitle: "Prévisions — en cours",
     tint: "linear-gradient(160deg, #7dd3fc 0%, #1e3a5f 100%)",

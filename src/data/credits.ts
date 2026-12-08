@@ -2,4 +2,22 @@
 // Ajoute une entrée par photo utilisée (auteur + lien vers la page Unsplash).
 export type PhotoCredit = { usage: string; author: string; url: string };
 
-export const photoCredits: PhotoCredit[] = [];
+export const photoCredits: PhotoCredit[] = [
+  {
+    usage: "Photo d'accueil (Hossegor)",
+    author: "Joackim Weiler",
+    url: "https://unsplash.com/photos/SCenXOv4CTI",
+  },
+  { usage: "BUT-INFO", author: "AltumCode", url: "https://unsplash.com/photos/zE007SNgcdE" },
+  {
+    usage: "Carte des films",
+    author: "Felix Mooneeram",
+    url: "https://unsplash.com/photos/evlkOfkQ5rE",
+  },
+  { usage: "Mémo 52", author: "Esteban López", url: "https://unsplash.com/photos/OfdFHy1zxjQ" },
+  {
+    usage: "Griboulade",
+    author: "Ramakant Sharda",
+    url: "https://unsplash.com/photos/CQ3Erm7y7Ic",
+  },
+];
