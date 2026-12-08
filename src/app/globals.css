@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-display: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Couleurs de la transition */
+  --color-ink: #23252d; /* fond anthracite */
+  --color-ink-deep: #181a20; /* texte ton sur ton */
+}
+
+html {
+  background: #23252d;
+}
+
+body {
+  background: #23252d;
+  color: #ffffff;
+  font-family: var(--font-sans);
+}
